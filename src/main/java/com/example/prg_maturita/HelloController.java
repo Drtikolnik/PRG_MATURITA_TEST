@@ -170,11 +170,11 @@ public class HelloController {
         }
 
         if (pocetDark == 0) {
-            System.out.println("HRA SKONČILA: VYHRÁL TMAVÝ HRÁČ!");
+            System.out.println("HRA SKONČILA: VYHRÁL SVĚTLÝ HRÁČ!");
             System.exit(0);
         }
         if (pocetLight == 0) {
-            System.out.println("HRA SKONČILA: VYHRÁL SVĚTLÝ HRÁČ!");
+            System.out.println("HRA SKONČILA: VYHRÁL TMAVÝ HRÁČ!");
             System.exit(0);
         }
 
@@ -373,36 +373,34 @@ public class HelloController {
             }
 
         }else if(tile.getTileState() == 2){ // pokud dama
-            //////dama dodelat
-            for (int strana = 0; strana < 4; strana++) { // dama muze skakat do vsech 4 stran
-                boolean naselSoupere = false;
+            ///
+            for (int strana=0; strana<4; strana++) { // pro vsechny 4 diagonaly
+                int p = 0; // zalozime id proi policko konkretni v diagonale
 
-                for (int mistoVListu = 0; mistoVListu < 7; mistoVListu++) {
-                    int id = directions[strana][mistoVListu];
+                // 1 - prekrocit prazdna policka
+                while (p<7 && directions[strana][p] != -1 && getTileById(directions[strana][p]).getTileState()==0) { // dokud policko neni mimo desku a je to prazdne policko aka nema figurku
+                    p++;
+                }
 
-                    if (id == -1) { // mimo desku
-                        break;
-                    }
+                // 2 - na místě p je první figurka (nebo konec desky)
+                if (p < 7 && directions[strana][p] != -1) { // pokud policko neni mimo desku
+                    Tile figurka = getTileById(directions[strana][p]); // ulozime figurku
 
-                    Tile policko = getTileById(id);
+                    if (figurka.getDarkPlayer() != barvaHrace) { // pokud to je soupeř
+                        p++; // posuneme na dalsi policko
 
-                    if (!naselSoupere) { // hledame prvni figurku v ceste
-                        if (policko.getTileState() == 0) {
-                            // prazdne policko pred souperem, pokracujeme dal
-                        } else if (policko.getDarkPlayer() != barvaHrace) {
-                            naselSoupere = true; // nasli jsme soupere, ted hledame volna policka za nim
-                        } else {
-                            break; // vlastni figurka blokuje cestu
-                        }
-                    } else { // uz jsme preskocili soupere, pridavame vsechna volna policka za nim
-                        if (policko.getTileState() == 0) {
-                            jumpableTiles.add(policko);
-                        } else {
-                            break; // dalsi figurka za souperem blokuje doskok
+                        // 3 - kazde dalsi policko je cil skoku - dokud nenarazi na dalsi figurku
+                        while (p<7 && directions[strana][p] != -1 && getTileById(directions[strana][p]).getTileState() == 0) { // dokud policko neni mimo desku a je prazdne aka nema figurku
+                            jumpableTiles.add(getTileById(directions[strana][p])); // prida se do jumpable tiles
+                            p++; // jde se na dalsi policko
                         }
                     }
                 }
             }
+
+
+
+
         }
 
 
@@ -459,22 +457,22 @@ public class HelloController {
             }
 
         }if(tile.getTileState() == 2){
-            ///////dama dodelat
-            for (int strana = 0; strana < 4; strana++) { // dama muze chodit do vsech 4 stran
-                for (int mistoVListu = 0; mistoVListu < 7; mistoVListu++) {
-                    int id1 = directions[strana][mistoVListu];
+            ///
+            for (int strana = 0; strana < 4; strana++) { // vsechyn 4 diagonalni strany
+                for (int p = 0; p < 7; p++) { // policko po policku od figurky dal
+                    int id = directions[strana][p]; // nacte konkretni policko z diagonalu
 
-                    if (id1 == -1) { // mimo desku
-                        break;
+                    if (id == -1) { // pokud je policko mimo konec desky || hlavně pokud nebylo vyplneno tudiz je -1
+                        break; // konec for cyklu
                     }
 
-                    Tile to = getTileById(id1);
+                    Tile to = getTileById(id); // ullozi se do to poloicko
 
-                    if (to.getTileState() == 0) {
-                        jumpableTiles.add(to); // volne policko pridame a pokracujeme dal
-                    } else {
-                        break; // narazili jsme na figurku, dal jit nemuze
+                    if (to.getTileState() != 0) { // pokud to neni volne policko
+                        break; // konci se for cyklus
                     }
+
+                    jumpableTiles.add(to); // ulozi se
                 }
             }
         }
