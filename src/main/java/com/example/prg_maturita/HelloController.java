@@ -25,6 +25,7 @@ public class HelloController {
     private int NORMAL = 0; // normální tah, hraac hybe figurkama a nikoho nepreskakuje
     private int FORCED_PICK_PIECE = 1; // detekovan forced jump, hrac musi vybrtat se kterou figurkou chce jump provest
     private int FORCED_PICK_TARGET = 2; // hrac uz figurku vybral, ted vybira kam s figurkou bude tahnout
+    private int GAME_OVER = 3; // hrac uz figurku vybral, ted vybira kam s figurkou bude tahnout
     private int gameState = NORMAL; //
 
 
@@ -111,7 +112,7 @@ public class HelloController {
                 gameState = FORCED_PICK_PIECE;
             }
 
-        }else{ // NORMAL - jen hybe jakoukoli figurkou
+        }else if (gameState == NORMAL){ // NORMAL - jen hybe jakoukoli figurkou
 
             if (jumpableTiles.contains(tile)) { //pokud klikne na označené pole
 
@@ -131,6 +132,8 @@ public class HelloController {
                 }
             }
 
+        }else if (gameState == GAME_OVER) { // pokud hra byla ukoncena
+            return; // nic neudelej
         }
 
 
@@ -171,11 +174,13 @@ public class HelloController {
 
         if (pocetDark == 0) {
             System.out.println("HRA SKONČILA: VYHRÁL SVĚTLÝ HRÁČ!");
-            System.exit(0);
+            //System.exit(0);
+            gameState = GAME_OVER;
         }
         if (pocetLight == 0) {
             System.out.println("HRA SKONČILA: VYHRÁL TMAVÝ HRÁČ!");
-            System.exit(0);
+            //System.exit(0);
+            gameState = GAME_OVER;
         }
 
 
@@ -237,46 +242,17 @@ public class HelloController {
         clearAllOutlines(); // odoutlinene cilova policka
         jumpableTiles.clear(); // pro jistotu vymaze jumppabvle tiles
 
-        int stavPredTahem = from.getTileState(); // ulozime, jestli skace kamen (1) nebo uz dama (2)
+        Tile sebrany = findJumpedTile(from, to); // metoda vrati ktere policko se preskocilo, takze sebrany je bud preskocene policko nebo null(to by se ale stat nemelo)
 
-        // najde preskocenou figurku mezi from a to (funguje pro kamen i pro damu)
-        int smerRow = 1;
-        if (to.getRow() < from.getRow()) {
-            smerRow = -1;
-        }
-        int smerCol = 1;
-        if (to.getCol() < from.getCol()) {
-            smerCol = -1;
-        }
 
-        Tile sebrany = null;
-        int r = from.getRow() + smerRow;
-        int c = from.getCol() + smerCol;
-        for (int i = 0; i < 7; i++) {
-            if (r == to.getRow() && c == to.getCol()) {
-                break;
-            }
-            if (tiles[r][c].getTileState() != 0) {
-                sebrany = tiles[r][c];
-                break;
-            }
-            r = r + smerRow;
-            c = c + smerCol;
-        }
+        moveTile(from, to); // presunuti figurky
 
-        moveTile(from, to);            // BOD 3: kámen se přesune
 
-        if (sebrany != null) {
-            sebrany.setTileState(0);       // přeskočený soupeř zmizí
-            sebrany.setDarkPlayer(null);
-            sebrany.updateTileImage();
-        }
+        // odstraneni preskocene figurky
+        sebrany.setTileState(0); // nastaveni figurky na prazdne policko
+        sebrany.setDarkPlayer(null); // nepatri zadnemu hraci
+        sebrany.updateTileImage(); // aktualizuje se grafika policka
 
-        // pokud se kamen prave zmenil v damu, tah podle pravidel ceske damy konci
-        if (stavPredTahem == 1 && to.getTileState() == 2) {
-            ukoncitKolo();
-            return;
-        }
 
         // overuje jestli ta sama figurka musi skakat znovu
         forcedTiles.clear();
@@ -292,8 +268,37 @@ public class HelloController {
         }
     }
 
+    public Tile findJumpedTile(Tile from, Tile to) { // najde a vrati preskocenou figurku pri skoku
 
-    public void moveTile(Tile from, Tile to) {
+        // do kterych stran se jde po diagonalech - nahoru/dolu, doleva/doprava
+        int smerRadek = -1; // jde se radkem nahoru
+        if (to.getRow() > from.getRow()) { // pokud je ale to smerem dolu
+            smerRadek = 1; // jde se radkem dolu
+        }
+
+        int smerSloupec = -1; // jde se doleva
+        if (to.getCol() > from.getCol()) { // pokud je ale to smerem doprava
+            smerSloupec = 1; // jde se doprava
+        }
+
+        // jde se postupne policky od from az k cili-to
+        int r = from.getRow() + smerRadek; // z vypocitaneho smeru nacteme prvni row ktery se bude kontrolovat
+        int c = from.getCol() + smerSloupec; // z vypocitaneho smeru nacteme prvni col ktery se bude kontrolovat
+
+        while (r != to.getRow()) { // dokud nebude kontrolovane policko cil-to
+            if (tiles[r][c].getTileState() == 0) { // pokud je policko prazdne
+                r += smerRadek; // z vypocitaneho smeru aktualizujeme kontrolovany radek a sloupec na dalsi v smeru a zopakujeme cyklus
+                c += smerSloupec;
+            }else{// pokud neni policko prazdne
+                return tiles[r][c]; // vrati ten tile, tutis preskocenou figurku
+            }
+
+        }
+        return null; // pokud se ale nic nenajde, vrati null, tedy nic
+    }
+
+
+    public void moveTile(Tile from, Tile to) { // pro klasicke pohnuti figurky
 
         to.setTileState(from.getTileState());
         to.setDarkPlayer(from.getDarkPlayer());
@@ -314,8 +319,9 @@ public class HelloController {
 
     boolean playerDark = true;
     public void calculateDirections(Tile tile){
-        for (int[] direction : directions) {
-            java.util.Arrays.fill(direction, -1);
+        // cele pole directions se predem nastavi na -1, aby jsme dobre poznali pole ktere nema zadnou hodnotu/neprobejl na miste zapis
+        for (int[] direction : directions) { // pro kazde direction
+            java.util.Arrays.fill(direction, -1); // zaplni se -1
         }
 
         //leva nahore, prava nahore, leva dole, prava dole
@@ -379,7 +385,7 @@ public class HelloController {
 
                 // 1 - prekrocit prazdna policka
                 while (p<7 && directions[strana][p] != -1 && getTileById(directions[strana][p]).getTileState()==0) { // dokud policko neni mimo desku a je to prazdne policko aka nema figurku
-                    p++;
+                    p++; // dalsi policko
                 }
 
                 // 2 - na místě p je první figurka (nebo konec desky)
