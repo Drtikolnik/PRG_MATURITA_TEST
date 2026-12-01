@@ -1,6 +1,8 @@
 package com.example.prg_maturita;
 
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.*;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.control.Button;
@@ -133,7 +135,7 @@ public class HelloController {
             }
 
         }else if (gameState == GAME_OVER) { // pokud hra byla ukoncena
-            return; // nic neudelej
+            // nic neudelej
         }
 
 
@@ -156,7 +158,7 @@ public class HelloController {
         checkForGameOver();
     }
 
-    public void checkForGameOver(){ // zkontroluje jestli ma hra zkoncit a ukonci ji
+    public void checkForGameOver(){ // nacte udaje ze hry do metody engame ktera ji popripade ukonci
         int pocetDark = 0;
         int pocetLight = 0;
 
@@ -172,19 +174,32 @@ public class HelloController {
             }
         }
 
+        endGame(pocetDark, pocetLight);
+
+    }
+
+    public void endGame(int pocetDark, int pocetLight) { // ukonci hru, pokud jsou splneny podminky
         if (pocetDark == 0) {
-            System.out.println("HRA SKONČILA: VYHRÁL SVĚTLÝ HRÁČ!");
+            //System.out.println("HRA SKONČILA: VYHRÁL SVĚTLÝ HRÁČ!");
+            gameEndAlert("VYHRÁL SVĚTLÝ HRÁČ!");
             //System.exit(0);
             gameState = GAME_OVER;
         }
         if (pocetLight == 0) {
-            System.out.println("HRA SKONČILA: VYHRÁL TMAVÝ HRÁČ!");
+            //System.out.println("HRA SKONČILA: VYHRÁL TMAVÝ HRÁČ!");
+            gameEndAlert("VYHRÁL TMAVÝ HRÁČ!");
             //System.exit(0);
             gameState = GAME_OVER;
         }
+    }
 
 
-
+    private void gameEndAlert(String endMessage) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("KONEC HRY");
+        alert.setHeaderText(null);
+        alert.setContentText(endMessage);
+        alert.showAndWait();
     }
 
 
@@ -302,7 +317,7 @@ public class HelloController {
 
         to.setTileState(from.getTileState());
         to.setDarkPlayer(from.getDarkPlayer());
-        to.updateTileImage();
+        //to.updateTileImage();
 
         from.setTileState(0);
         from.setDarkPlayer(null);
@@ -310,9 +325,9 @@ public class HelloController {
         to.updateTileImage();
         from.updateTileImage();
 
-        if (to.getRow() == 0 || to.getRow() == 7) {
-            to.setTileState(2);
-            to.updateTileImage();
+        if (to.getRow() == 0 || to.getRow() == 7) { // pokud figurka dojde na konec desky k protihraci -> promeni se v damu
+            to.setTileState(2); // tile state se zmeni na damu
+            to.updateTileImage(); // aktualizuje se grafika
         }
     }
 
