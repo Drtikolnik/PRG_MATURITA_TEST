@@ -545,6 +545,21 @@ public class HelloController {
     }
     */
 
+    private void setPiece(int row, int col, int state, Boolean dark) {
+        tiles[row][col].setTileState(state);
+        tiles[row][col].setDarkPlayer(dark);
+        tiles[row][col].updateTileImage();
+    }
+
+    private void clearBoard() {
+        for (Tile[] row : tiles) {
+            for (Tile t : row) {
+                if (t.getDarkTile()) {
+                    setPiece(t.getRow(), t.getCol(), 0, null);
+                }
+            }
+        }
+    }
 
     @FXML
     public void initialize() {
@@ -552,8 +567,28 @@ public class HelloController {
         displayTiles();
         disableLightTiles();
 
+
+
+
+
+
+
         //zkouska
         // DOČASNÝ TEST (později smazat)
+
+        /*
+        //test blok
+        clearBoard();
+        setPiece(1, 0, 1, true);     // tmavý kámen v rohu
+        setPiece(0, 1, 1, false);    // světlý kámen, který ho blokuje
+        Platform.runLater(this::startTurn);
+
+        //test posledni figurka
+        clearBoard();
+        setPiece(5, 2, 1, true);     // tmavý kámen
+        setPiece(4, 3, 1, false);    // světlý kámen, který se bere
+
+        //test nekolikanasobne brani
         tiles[4][3].setTileState(1);
         tiles[4][3].setDarkPlayer(false);
         tiles[4][3].updateTileImage();
@@ -561,6 +596,8 @@ public class HelloController {
         tiles[1][2].setTileState(0);          // uvolníme (1,2), aby se dalo skákat dál
         tiles[1][2].setDarkPlayer(null);
         tiles[1][2].updateTileImage();
+        */
+
 
         startTurn();
     }
