@@ -1,5 +1,6 @@
 package com.example.prg_maturita;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.*;
@@ -36,21 +37,21 @@ public class HelloController {
     //private boolean playerColour = LIGHT;
 
 
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    /// /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     //vygeneruje policka do listu tiles
-    public void generateTiles(){
-    int id = 0;
-    boolean isDark;
+    public void generateTiles() {
+        int id = 0;
+        boolean isDark;
 
-        for(int row = 0; row < 8; row++){
-            for(int col = 0; col < 8; col++) {
+        for (int row = 0; row < 8; row++) {
+            for (int col = 0; col < 8; col++) {
                 isDark = false;
 
-                if((col+row+1)%2 == 0) {
+                if ((col + row + 1) % 2 == 0) {
                     isDark = true;
                 }
-                tiles[row][col] = new Tile(row*8+col, row, col, isDark);
+                tiles[row][col] = new Tile(row * 8 + col, row, col, isDark);
 
             }
         }
@@ -58,12 +59,12 @@ public class HelloController {
     }
 
     //zobrazi policka
-    public void displayTiles(){
+    public void displayTiles() {
         for (Tile[] row : tiles) {
             for (Tile t : row) {
 
                 Button btn = t.getButton();
-                btn.setOnAction( e -> handleTileClick(t));
+                btn.setOnAction(e -> handleTileClick(t));
                 deska.add(btn, t.getCol(), t.getRow());
             }
         }
@@ -71,11 +72,11 @@ public class HelloController {
     }
 
     //vypne svetle policka/tlacitka
-    public void disableLightTiles(){
+    public void disableLightTiles() {
         for (Tile[] row : tiles) {
             for (Tile t : row) {
                 Button btn = t.getButton();
-                if(!t.getDarkTile()){
+                if (!t.getDarkTile()) {
                     btn.setDisable(true);
                     btn.setStyle("-fx-opacity: 1.0;");
                 }
@@ -84,7 +85,7 @@ public class HelloController {
         }
     }
 
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    /// /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     //pokud user klikme na políčko...
     @FXML
     protected void handleTileClick(Tile tile) {
@@ -102,7 +103,7 @@ public class HelloController {
             }
             // pokud klikl na neco jineho nic se nestane
 
-        }else if  (gameState == FORCED_PICK_TARGET) { // hrac musi vybrat na jeke policko udela forced jump
+        } else if (gameState == FORCED_PICK_TARGET) { // hrac musi vybrat na jeke policko udela forced jump
 
             if (jumpableTiles.contains(tile)) { // pokud klikne na policko
                 jumpTile(checkerTile, tile); // tile je cil kam chci  skocit, checker tile pocatek aka figurka se kterou chci skocit
@@ -114,7 +115,7 @@ public class HelloController {
                 gameState = FORCED_PICK_PIECE;
             }
 
-        }else if (gameState == NORMAL){ // NORMAL - jen hybe jakoukoli figurkou
+        } else if (gameState == NORMAL) { // NORMAL - jen hybe jakoukoli figurkou
 
             if (jumpableTiles.contains(tile)) { //pokud klikne na označené pole
 
@@ -127,14 +128,14 @@ public class HelloController {
                 jumpableTiles.clear(); // vymaze stare cile
                 checkerTile = null;
 
-                if (tile.getTileState()!=0 && tile.getDarkPlayer()==playerDark) { //pokiud tile neni prazdny a je to moje figurka
+                if (tile.getTileState() != 0 && tile.getDarkPlayer() == playerDark) { //pokiud tile neni prazdny a je to moje figurka
                     checkerTile = tile;
                     addJumpableTiles(checkerTile);
                     outlineTiles(jumpableTiles);
                 }
             }
 
-        }else if (gameState == GAME_OVER) { // pokud hra byla ukoncena
+        } else if (gameState == GAME_OVER) { // pokud hra byla ukoncena
             // nic neudelej
         }
 
@@ -158,6 +159,25 @@ public class HelloController {
         checkForGameOver();
     }
 
+
+    public boolean hasAnyMove() { // zkontroluje a returne, jestli ma hrac na tahu mozne tahy
+        for (Tile[] row : tiles) { // v kazde radce
+            for (Tile t : row) { // pro kazde policko v radce
+                if (t.getTileState()!=0 && t.getDarkPlayer() == playerDark) { // pokud je to figurka hrace na tahu
+                    addJumpableTiles(t); // pokud ma dana figurka mozny skok ulozi ji do listu jumpabletiles
+                    if(!jumpableTiles.isEmpty()) { // pokud  jumpabletiles neni prazdne - musi se kontrolovat hned za ddjumpable prtotoze na zacatku addjumpable se list opet vymaze, takze pri dalsim cyklu by byla ulozen jen nejnovejsi policko
+                        jumpableTiles.clear(); // vymaze se list
+                        return true; // vrati true = hrac ma mozne tahy a na return false nedojde
+                    }
+
+                }
+            }
+        }
+
+        return false; // hrac nema skoky
+    }
+
+
     public void checkForGameOver(){ // nacte udaje ze hry do metody engame ktera ji popripade ukonci
         int pocetDark = 0;
         int pocetLight = 0;
@@ -179,18 +199,32 @@ public class HelloController {
     }
 
     public void endGame(int pocetDark, int pocetLight) { // ukonci hru, pokud jsou splneny podminky
-        if (pocetDark == 0) {
+        if (pocetDark == 0) { // pokud tmavy hrac nema zadne figurky nebo tmavy hrac nemuze udělat zadne dalsi tahy
             //System.out.println("HRA SKONČILA: VYHRÁL SVĚTLÝ HRÁČ!");
             gameEndAlert("VYHRÁL SVĚTLÝ HRÁČ!");
             //System.exit(0);
-            gameState = GAME_OVER;
+            gameState = GAME_OVER; // hra prejde do stavu gameover == nic se nebude dít
         }
-        if (pocetLight == 0) {
+        if (pocetLight == 0) { // pokud svetly hrac nema zadne figurky nebo svetly hrac nemuze udělat zadne dalsi tahy
             //System.out.println("HRA SKONČILA: VYHRÁL TMAVÝ HRÁČ!");
             gameEndAlert("VYHRÁL TMAVÝ HRÁČ!");
             //System.exit(0);
-            gameState = GAME_OVER;
+            gameState = GAME_OVER; // hra prejde do stavu gameover == nic se nebude dít
         }
+
+
+        if (gameState != GAME_OVER && forcedTiles.isEmpty() && !hasAnyMove()) { // pokud nnei konec hry a forced tiles je prazdne a hrac nema zadne mozne skoky
+            if (playerDark) { // pokud je na tahu tmavy hrac
+                gameEndAlert("VYHRÁL SVĚTLÝ HRÁČ!"); // prohraje tmavy hrac = kontrola se delala pro tmaveho hrace
+            } else { // pokud je na tahu svetly hrac
+                gameEndAlert("VYHRÁL TMAVÝ HRÁČ!"); // prohraje svetly hrac = kontrola se delala pro svetleho hrace
+            }
+            gameState = GAME_OVER; // hra prejde do stavu gameover == nic se nebude dít
+        }
+
+
+
+
     }
 
 
@@ -200,6 +234,7 @@ public class HelloController {
         alert.setHeaderText(null);
         alert.setContentText(endMessage);
         alert.showAndWait();
+        //Platform.runLater(() -> alert.showAndWait()); // pokud by se okno snazilo spustit pri vykreslovani desky, program spadne. s platformou ale pocka na dokresleni desky - vyuziti jen pri testovami
     }
 
 
