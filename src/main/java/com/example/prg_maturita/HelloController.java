@@ -121,7 +121,7 @@ public class HelloController {
 
                 clearAllOutlines();
                 moveTile(checkerTile, tile); // tile je cil kam chci presunout, checker tile je pocatek aka figurka kterou chci presunout
-                ukoncitKolo();
+                endTurn();
 
             } else { //pokud klikne an neoznacenou fugurku nebo na prazdny tile
                 clearAllOutlines();
@@ -157,6 +157,8 @@ public class HelloController {
         }
 
         checkForGameOver();
+
+        ///mozne volani metody pro spusteni ai
     }
 
 
@@ -254,7 +256,7 @@ public class HelloController {
         }
     }
 
-    public void ukoncitKolo(){
+    public void endTurn(){
         playerDark = !playerDark; // zmeni hrace
         startTurn(); // zacne dalsi kolo
     }
@@ -283,7 +285,7 @@ public class HelloController {
             outlineTiles(forcedTiles); // oznaci ji
             gameState = FORCED_PICK_PIECE;// prepna na game mod kde hrac musi vybrat s jakou figurkou skoci
         } else { // pokud nema dalsi forced jumps
-            ukoncitKolo(); // konec tahu, zacne dalsi kolo
+            endTurn(); // konec tahu, zacne dalsi kolo
         }
     }
 
@@ -314,7 +316,7 @@ public class HelloController {
             outlineTiles(forcedTiles); // oznaci ji
             gameState = FORCED_PICK_PIECE;// prepna na game mod kde hrac musi vybrat s jakou figurkou skoci
         } else { // pokud nema dalsi forced jumps
-            ukoncitKolo(); // konec tahu, zacne dalsi kolo
+            endTurn(); // konec tahu, zacne dalsi kolo
         }
     }
 
@@ -430,6 +432,17 @@ public class HelloController {
 
         }else if(tile.getTileState() == 2){ // pokud dama
             ///
+
+            int[][] mojeDirections = new int[4][7];
+            for (int s = 0; s < 4; s++) {
+                mojeDirections[s] = directions[s].clone();
+            }
+
+
+
+            ArrayList<Tile> vysledky = new ArrayList<>(); // vlastni seznam pro vysledne policka, protoze rekurze nize vymaze sdileny jumpableTiles
+
+
             for (int strana=0; strana<4; strana++) { // pro vsechny 4 diagonaly
                 int p = 0; // zalozime id proi policko konkretni v diagonale
 
@@ -446,19 +459,60 @@ public class HelloController {
                         p++; // posuneme na dalsi policko
 
                         // 3 - kazde dalsi policko je cil skoku - dokud nenarazi na dalsi figurku
+                        ArrayList<Tile> cile = new ArrayList<>(); // sem se ukladaji vsechna volna policka a nevede od nich dalsi forced skok
+                        ArrayList<Tile> cileSForcedSkokem = new ArrayList<>(); // sem se ukladaji vsechna volna policka a vede od nich dalsi forced skok
+
                         while (p<7 && directions[strana][p] != -1 && getTileById(directions[strana][p]).getTileState() == 0) { // dokud policko neni mimo desku a je prazdne aka nema figurku
-                            jumpableTiles.add(getTileById(directions[strana][p])); // prida se do jumpable tiles
+                            cile.add(getTileById(directions[strana][p])); // prida se do jumpable tiles /-jumpablleTiles.
+                            Tile cil =  getTileById(directions[strana][p]);
+
+                            int figurkaStav = figurka.getTileState();
+                            Boolean figurkaBarva = figurka.getDarkPlayer();
+
+                            tile.setTileState(0);                 // dama opustila start
+                            tile.setDarkPlayer(null);
+                            figurka.setTileState(0);              // preskoceny soupeř zmizel
+                            figurka.setDarkPlayer(null);
+                            cil.setTileState(2);                  // dama stoji na cili
+                            cil.setDarkPlayer(barvaHrace);
+
+                            addJumpableForcedTiles(cil);          // REKURZE: najde skoky dámy z cíle
+                            boolean muzeSkakatDal = !jumpableTiles.isEmpty();
+
+                            // vratime vse zpet
+                            cil.setTileState(0);
+                            cil.setDarkPlayer(null);
+                            figurka.setTileState(figurkaStav);
+                            figurka.setDarkPlayer(figurkaBarva);
+                            tile.setTileState(2);
+                            tile.setDarkPlayer(barvaHrace);
+
+                            calculateDirections(tile);            // directions zpet patri nasi dame
+
+                            if (muzeSkakatDal) {
+                                cileSForcedSkokem.add(cil);
+                            }
+
                             p++; // jde se na dalsi policko
                         }
+
+                        // 4 - pokud nektery cil vede k dalsimu branni, musi se vybrat z nich
+                        if (!cileSForcedSkokem.isEmpty()) {
+                            vysledky.addAll(cileSForcedSkokem);
+                        } else {
+                            vysledky.addAll(cile);
+                        }
+
+
                     }
                 }
             }
 
-
-
+            // az ted zapiseme vysledek do sdileneho seznamu
+            jumpableTiles.clear();
+            jumpableTiles.addAll(vysledky);
 
         }
-
 
     }
 
@@ -598,38 +652,95 @@ public class HelloController {
         tiles[1][2].updateTileImage();
         */
 
+        //test nekolikanasobneho brani damy
+        /*
+        clearBoard();
+        setPiece(7, 0, 2, true);    // tmavá dáma
+        setPiece(4, 3, 1, false);   // S
+        setPiece(1, 4, 1, false);   // Z
+        */
 
         startTurn();
     }
 
 
+    public int[][] getDirections() {
+        return directions;
+    }
 
+    public void setDirections(int[][] directions) {
+        this.directions = directions;
+    }
 
+    public ArrayList<Tile> getJumpableTiles() {
+        return jumpableTiles;
+    }
 
+    public void setJumpableTiles(ArrayList<Tile> jumpableTiles) {
+        this.jumpableTiles = jumpableTiles;
+    }
 
+    public ArrayList<Tile> getForcedTiles() {
+        return forcedTiles;
+    }
 
+    public void setForcedTiles(ArrayList<Tile> forcedTiles) {
+        this.forcedTiles = forcedTiles;
+    }
 
+    public Tile[][] getTiles() {
+        return tiles;
+    }
 
+    public void setTiles(Tile[][] tiles) {
+        this.tiles = tiles;
+    }
 
+    public int getGameState() {
+        return gameState;
+    }
 
+    public void setGameState(int gameState) {
+        this.gameState = gameState;
+    }
 
+    public int getGAME_OVER() {
+        return GAME_OVER;
+    }
 
+    public void setGAME_OVER(int GAME_OVER) {
+        this.GAME_OVER = GAME_OVER;
+    }
 
+    public int getFORCED_PICK_TARGET() {
+        return FORCED_PICK_TARGET;
+    }
 
+    public void setFORCED_PICK_TARGET(int FORCED_PICK_TARGET) {
+        this.FORCED_PICK_TARGET = FORCED_PICK_TARGET;
+    }
 
+    public int getFORCED_PICK_PIECE() {
+        return FORCED_PICK_PIECE;
+    }
 
+    public void setFORCED_PICK_PIECE(int FORCED_PICK_PIECE) {
+        this.FORCED_PICK_PIECE = FORCED_PICK_PIECE;
+    }
 
+    public int getNORMAL() {
+        return NORMAL;
+    }
 
+    public void setNORMAL(int NORMAL) {
+        this.NORMAL = NORMAL;
+    }
 
+    public boolean isPlayerDark() {
+        return playerDark;
+    }
 
-
-
-
-
-
-
-
-
-
-
+    public void setPlayerDark(boolean playerDark) {
+        this.playerDark = playerDark;
+    }
 }
