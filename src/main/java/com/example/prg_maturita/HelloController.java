@@ -403,6 +403,7 @@ public class HelloController {
         return tiles[id / 8][id % 8]; //vypocita row a col na desce z id
     }
 
+
     public void addJumpableForcedTiles(Tile tile) { // zkontroluje  jestli dany tile musi udelat forced jump
         jumpableTiles.clear();
         calculateDirections(tile);  // spocita directions pro tuhle figurku
@@ -415,7 +416,7 @@ public class HelloController {
                 prvniStrana = 2; // pokud svetly
             }
 
-            for (int strana = prvniStrana; strana < prvniStrana + 2; strana++) {
+            for (int strana = prvniStrana; strana < prvniStrana + 2; strana++) {// projde jen 2 strany podle počáteční - od 0 nebo 2 - zavisi na barve hráče
                 int id1 = directions[strana][0]; // sousedni policko
                 int id2 = directions[strana][1]; // policko za sousednim polickem
 
@@ -552,7 +553,7 @@ public class HelloController {
                 prvniStrana = 2; // pokud svetly
             }
 
-            for (int strana = prvniStrana; strana < prvniStrana + 2; strana++) {
+            for (int strana = prvniStrana; strana < prvniStrana + 2; strana++) { // projde jen 2 strany podle počáteční - od 0 nebo 2 - zavisi na barve hráče
                 int id1 = directions[strana][0]; // prvni policko v tom smeru
 
                 if (id1 != -1) { // pokud je id na desce
