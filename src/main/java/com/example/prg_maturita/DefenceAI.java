@@ -226,7 +226,6 @@ public class DefenceAI implements AIChooserI {
                     }if(t.getTileState() == 2){ // pokud je políčko dáma
 
                         boolean barvaHrace = t.getDarkPlayer(); // ulozi se dark player do barva hrace pro zjednoduseni
-                        //int[][] docasneDirectionsDama = c.directions.clone();
 
                         for (int strana = 0; strana < 4; strana++) { // dáma jde vsemi 4 smery
                             for (int p = 0; p < 7; p++) { // policko po policku od damy pryc
