@@ -11,7 +11,7 @@ public class DefenceAI {
 
     Tile[] finalTah =  new Tile[2]; // 0=from / 1=to
 
-    int[] endangered = new int[12];
+    ArrayList<Tile> endangeredTilesAtStart = new ArrayList<>(12);; // (12 je maximalni pocet figurek)
 
     public boolean isEndangered(Tile to, Tile from,  boolean playerDark) {
         //krok 1: pokud policko ma na horni nebo dolni (podle barvy hrace ktery kontrolu zavola) diagonale bude na prvni dalsi pozici figurka, na te diagonaly opacne diagonale je v bezpeci (např. pokud je hned nad polickem figurka ktera neni from, rekneme ze na diagonale 0, diagonala 3 by se nemusela kontrolovat / nebo kdyby byla na diagobale 1, diagonala 2 by se nemusela kontrolovat)
@@ -87,9 +87,21 @@ public class DefenceAI {
     }
 
 
-    public void saveAllIfEndangered() {
-        for (int i = 0; i<12; i++) { // projde všech 12 pozic a nastavi na -1, aby se dobre poznalo na kterou pozici se neco ulozilo a na kterou ne
-            endangered[i] = -1;
+    public void saveAllThatAreEndangeredAtStart() {
+        endangeredTilesAtStart.clear();
+
+        for (Tile[] row : c.getTiles()) { // projde row
+            for (Tile t : row) { // projde col
+
+                if (t.getTileState() != 0 && t.getDarkPlayer() == c.playerDark){ // pokud policko neni prazdne a je to figurka hrace na tahu
+                    if (isEndangered(t, t, c.playerDark)){ // pokud je figurka ohrozena
+                        endangeredTilesAtStart.add(t);
+                    }
+                }
+
+
+
+            }
         }
 
 
@@ -107,6 +119,17 @@ public class DefenceAI {
     public void chooseMove(){
 
         if(c.getGameState() == c.getNORMAL()){
+
+        /*
+            // prioretizuje figurky ktere jsou na zacatku tahu v ohrozeni a bude se je snazit dat pryc z cesty
+            saveAllThatAreEndangeredAtStart();
+            if(!endangeredTilesAtStart.isEmpty()){ // pokud je v endangered tiles záznam
+
+            }else{ // pokud je endangered tiles prázdný
+
+            }
+        */
+
 
             for (Tile[] row : c.getTiles()) { // projde row
                 for (Tile t : row) { // projde col
