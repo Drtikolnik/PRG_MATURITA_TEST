@@ -1,8 +1,9 @@
 package com.example.prg_maturita;
 
 import java.util.ArrayList;
+import java.util.Random;
 
-public class DefenceAI {
+public class DefenceAI implements AIChooserI {
 
     HelloController c;
     public DefenceAI(HelloController c) {
@@ -95,6 +96,28 @@ public class DefenceAI {
         return false; // když se ani jednou nevrati true, vrati se false, policko je bezpecne
     }
 
+    private boolean jeSkokBezpecny(Tile from, Tile to, boolean barvaHrace) {
+        Tile sebrany = c.findJumpedTile(from, to); // kdo se skokem sebere
+
+        int sebranyStav = 0;
+        Boolean sebranyBarva = null;
+        if (sebrany != null) { // docasne ho z desky odstranime
+            sebranyStav = sebrany.getTileState();
+            sebranyBarva = sebrany.getDarkPlayer();
+            sebrany.setTileState(0);
+            sebrany.setDarkPlayer(null);
+        }
+
+        boolean ohrozeno = isEndangered(to, from, barvaHrace);
+
+        if (sebrany != null) { // a vratime zpet
+            sebrany.setTileState(sebranyStav);
+            sebrany.setDarkPlayer(sebranyBarva);
+        }
+
+        return !ohrozeno;
+    }
+
 
     public void saveAllThatAreEndangeredAtStart() {
         endangeredTilesAtStart.clear();
@@ -108,24 +131,39 @@ public class DefenceAI {
                     }
                 }
 
-
-
             }
         }
 
 
-
-
     }
 
 
+    Random random = new Random();
     public void chooseFinalMove(){
 
+        int celkem = pocetTahuKamen + pocetTahuDam;
+
+        if (celkem == 0) {
+            finalTah = null;      // zadny bezpecny tah → zalohu zvoli controller
+            return;
+        }
+
+        int i = random.nextInt(celkem);   // nahodny tah z bezpecnych
+
+        if (i < pocetTahuKamen) {
+            finalTah = new Tile[]{tahyProKamen[i][0], tahyProKamen[i][1]};
+        } else {
+            int j = i - pocetTahuKamen;
+            finalTah = new Tile[]{tahyProDamu[j][0], tahyProDamu[j][1]};
+        }
+
+        System.out.println("AI vybralo tah: " + finalTah[0].getId() + " -> " + finalTah[1].getId()
+                + " (celkem moznosti: " + celkem + ")");
     }
 
 
 
-    public void chooseMove(){
+    public Tile[] chooseMove(){
 
         if(c.getGameState() == c.getNORMAL()){
 
@@ -151,10 +189,10 @@ public class DefenceAI {
                     }
 
                     c.calculateDirections(t);
-                    //int[][] docasneDirections = c.directions.clone();
+
 
                     if(t.getTileState() == 1){ // pokud je políčko kámen
-  ////
+
                         boolean barvaHrace = t.getDarkPlayer(); // ulozi se dark player do barva hrace pro zjednoduseni
 
                         // tmavy hrac jde nahoru (0 a 1)  svetly dolu (2 a 3)
@@ -171,18 +209,19 @@ public class DefenceAI {
 
                                 if(to.getTileState()==0 && !isEndangered(to, t, barvaHrace)){ // pokud je policko volne a pokud figurka příští kolo na tomto políčku nebude sebrána isEndangered(kam, odkud, barva hráče)
                                     // figurka t se přida jako policko odkud se bude jybat a policko to se prida jako cilove policko
-                                    c.calculateDirections(t);// isendangered pole directions prepsal, musi se vypocitat znova na tile t
+
                                     tahyProKamen[pocetTahuKamen][0] = t; //odkud
                                     tahyProKamen[pocetTahuKamen][1] = to; // kam
                                     pocetTahuKamen++; // prida se pocet tahu
 
                                 }
+                                c.calculateDirections(t);// isendangered pole directions prepsal, musi se vypocitat znova na tile t
 
 
                             }
 
                         }
-////
+
 
                     }if(t.getTileState() == 2){ // pokud je políčko dáma
 
@@ -205,11 +244,12 @@ public class DefenceAI {
                                 //c.calculateDirections(t); // isEndangered prepsal c.directions, vratime diagonaly damy
 
                                 if (!isEndangered(to, t, barvaHrace)) { // pokud nebude dama na tomto miste ohrozena
-                                    c.calculateDirections(t); // isendangered pole directions prepsal, musi se vypocitat znova na tile t
+
                                     tahyProDamu[pocetTahuDam][0] = t;   // odkud
                                     tahyProDamu[pocetTahuDam][1] = to;  // kam
                                     pocetTahuDam++; // prida se pocet tahu
                                 }
+                                c.calculateDirections(t); // isendangered pole directions prepsal, musi se vypocitat znova na tile t
                             }
                         }
 
@@ -219,15 +259,47 @@ public class DefenceAI {
             }
 
 
-
+            chooseFinalMove();
+            return finalTah;
         }
 
         if(c.getGameState() == c.getFORCED_PICK_PIECE()){
+            ArrayList<Tile[]> bezpecneSkoky = new ArrayList<>(); // {odkud, kam}, po kterych figurka nebude ohrozena
+            ArrayList<Tile[]> vsechnySkoky = new ArrayList<>();  // vsechny povolene skoky
 
+            ArrayList<Tile> povinne = new ArrayList<>(c.getForcedTiles()); // KOPIE seznamu figurek, ktere musi skakat
+
+            for (Tile figurka : povinne) {
+                c.addJumpableForcedTiles(figurka); // spocita cile skoku do c.jumpableTiles
+                ArrayList<Tile> cile = new ArrayList<>(c.getJumpableTiles()); // KOPIE, sdileny seznam se pri dalsi figurce vymaze
+
+                for (Tile cil : cile) {
+                    Tile[] skok = {figurka, cil};
+                    vsechnySkoky.add(skok);
+
+                    if (jeSkokBezpecny(figurka, cil, figurka.getDarkPlayer())) {
+                        bezpecneSkoky.add(skok);
+                    }
+                }
+            }
+            c.getJumpableTiles().clear(); // vratime sdileny seznam, jak byl
+
+            ArrayList<Tile[]> vyber = bezpecneSkoky;
+            if (vyber.isEmpty()) {       // zadny skok neni bezpecny, ale skocit musi
+                vyber = vsechnySkoky;
+            }
+            if (vyber.isEmpty()) {
+                return null;             // nemelo by se stat, zalohu resi controller
+            }
+
+            finalTah = vyber.get(random.nextInt(vyber.size()));
+            return finalTah;
         }
 
         if(c.getGameState() == c.getFORCED_PICK_TARGET()){
-
+            // Sem se AI nikdy nedostane: aiPlayIfNeeded() klikne na figurku i na cil v jednom zavolani,
+            // takze stav FORCED_PICK_TARGET existuje jen mezi temi dvema kliky, kdy AI nic nepocita.
+            //return null;
         }
 
         if(c.getGameState() == c.getGAME_OVER()){
@@ -235,7 +307,7 @@ public class DefenceAI {
         }
 
 
-
+        return null;
     }
 
 

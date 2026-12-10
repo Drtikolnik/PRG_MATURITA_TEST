@@ -16,23 +16,30 @@ public class HelloController {
     @FXML
     private GridPane deska;
 
-    DefenceAI ai = new DefenceAI(this);
 
-
+    //listy/pole
     Tile[][] tiles = new Tile[8][8];
     int[][] directions = new int[4][7]; //0=leva nahhore / 1=vpravo nahore / 2=vlevo dole / 3=vpravo dole
     ArrayList<Tile> jumpableTiles = new ArrayList<>();
     ArrayList<Tile> forcedTiles = new ArrayList<>();
 
+    //políčka
     private Tile checkerTile;
     private Tile destinationTile;
 
+    //stavy hry
     private int NORMAL = 0; // normální tah, hraac hybe figurkama a nikoho nepreskakuje
     private int FORCED_PICK_PIECE = 1; // detekovan forced jump, hrac musi vybrtat se kterou figurkou chce jump provest
     private int FORCED_PICK_TARGET = 2; // hrac uz figurku vybral, ted vybira kam s figurkou bude tahnout
     private int GAME_OVER = 3; // hrac uz figurku vybral, ted vybira kam s figurkou bude tahnout
     private int gameState = NORMAL; //
 
+    //ai
+    private AIChooserI ai;          // aktualne zvolena AI; null = hraji dva lide
+    private int AI_NONE = 0;      // dva lide
+    private int AI_DEFENCE = 1;   // DefenceAI
+    private int AI_ATTACK = 2;         // AttackAI
+    private int AI_ADVANCED = 3;         // AdvancedAI
 
     //private boolean LIGHT = false;
     //private boolean DARK = true;
@@ -160,11 +167,38 @@ public class HelloController {
 
         checkForGameOver();
 
-        ai.chooseMove();
-        handleTileClick(ai.finalTah[0]);
-        handleTileClick(ai.finalTah[1]);
+        aiPlayIfNeeded();
 
         ///mozne volani metody pro spusteni ai
+    }
+
+    public void chooseAi(int typ) {
+        if (typ == AI_DEFENCE) {
+            ai = new DefenceAI(this);
+        } else if (typ == AI_ATTACK) {
+            // ai = new AttackAI(this);
+        } else if (typ == AI_ADVANCED) {
+            // ai = new AdvancedAI(this);
+        } else {
+            ai = null;                      // AI_NONE: hraji dva lide
+        }
+    }
+
+    private void aiPlayIfNeeded() {
+        if (ai == null || playerDark) { // pokud je ai null nebo je na tahu tmavy hrac
+            return; // ai hrat nema
+        }
+
+        Tile[] tah = ai.chooseMove();       // {odkud, kam}
+        //if (tah == null) {
+        //    tah = findAnyMove();            // AI nic nedoporucila → prvni legalni tah
+        //}
+        if (tah == null) {
+            return;
+        }
+
+        handleTileClick(tah[0]);            // "klik" na figurku
+        handleTileClick(tah[1]);            // "klik" na cil
     }
 
 
@@ -321,6 +355,7 @@ public class HelloController {
             forcedTiles.add(to); // prida figurku do seznamu forcedtiles
             outlineTiles(forcedTiles); // oznaci ji
             gameState = FORCED_PICK_PIECE;// prepna na game mod kde hrac musi vybrat s jakou figurkou skoci
+            aiPlayIfNeeded(); // pokud je hrac na tahu AI, ai je zavolana znovu a znovu bude skakat
         } else { // pokud nema dalsi forced jumps
             endTurn(); // konec tahu, zacne dalsi kolo
         }
@@ -628,7 +663,8 @@ public class HelloController {
         displayTiles();
         disableLightTiles();
 
-        //DefenceAI ai = new DefenceAI(this);
+        //zkouska ai
+        chooseAi(AI_DEFENCE);
 
 
 
