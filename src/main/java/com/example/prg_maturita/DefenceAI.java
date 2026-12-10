@@ -30,14 +30,14 @@ public class DefenceAI {
             //první políčko diagonály
             int stranaPrvniPolickoId = c.directions[strana][0]; // ulozi se id prvniho policka v kontrolovane diagonale
             if(stranaPrvniPolickoId == -1){ // pokud je id nevalidni (mimo deksu)
-                continue;
+                continue; // preskoci na dalsi stranu
             }
             Tile stranaPrvniPolicko = c.getTileById(stranaPrvniPolickoId); // ulozi se tile podle jeho id
 
             //první políčko protější diagonály
             int protejsiStranaPrvniPolickoId = c.directions[protejsiStrana][0]; // ulozi se id prvniho policka v protejsi diagonale //| dopad = prvni policko v protejsi diagonale
             if (protejsiStranaPrvniPolickoId == -1) { // pokud je id nevalidni (mimo deksu)
-                continue; // cyklus tuto diagonalu preskoci, je bezpecna
+                continue; // cyklus tuto diagonalu preskoci, je bezpecna /// preskoci na dalsi stranu
             }
             Tile protejsiStranaPrvniPolicko = c.getTileById(protejsiStranaPrvniPolickoId); // ulozi se tile podle jeho id
 
@@ -49,59 +49,41 @@ public class DefenceAI {
             }
 
 
-            // 1 - KAMENY 0 2
-            if (strana >= prvniStrana && strana < prvniStrana + 2) { // projde jen 2 strany podle počáteční - od 0 nebo 2 - zavisi na barve hráče
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+            // 1 - KAMENY
+            if (strana >= prvniStrana && strana < prvniStrana + 2) { // projde jen 2 strany podle počáteční - od 0 do 1, nebo od 2 do 3 - zavisi na barve hráče
+                if (stranaPrvniPolicko.getTileState() != 0 && stranaPrvniPolicko.getDarkPlayer() != playerDark && stranaPrvniPolicko != from) { // pokud políčko není prázdné a je protivníka
+                    return true; // vrati true, policko je v ohrozeni
+                }
+            }
+
             // 2 - DÁMY
+            for (int p = 0; p < 7; p++) { // pro až 7 políček ve straně (maximalni delka diagonaly dámy)
+                int id = c.directions[strana][p]; // ulozime id aktualniho policka ve strane
+                if (id == -1) { // pokud je id mimo desku
+                    break; // přejde na další stranu
+                }
+                Tile t = c.getTileById(id); // nacteme tile s timto id
 
+                if (t == from || t.getTileState() == 0) { // pokud je policko from nebo je prázdné
+                    continue; // předkočí na další políško ve stranmě - hledame jen dámy
+                }
 
+                if (t.getTileState() == 1 || (t.getTileState()==2 && t.getDarkPlayer() == playerDark)) { // pokud cyklus narazi na kamen nebo dámu od hráče na tahu
+                    break; // přejde na další stranu
+                }
 
-            if (/*dopad != from &&*/ dopad.getTileState() != 0) { // pokud je doopad zabrany
-                continue;             // dopad je obsazeny (from se po tahu vyprazdni) → z teto strany to nejde
-            }
-
-
-            // KROK 2: kamen soupere hned vedle nas (jen ze stran, odkud kameny skaci)
-            if (strana >= prvniStrana && strana < prvniStrana + 2) {
-                int sousedId = c.directions[strana][0];
-                if (sousedId != -1) {
-                    Tile soused = c.getTileById(sousedId);
-                    if (soused.getTileState() == 1 && soused.getDarkPlayer() != playerDark) {
-                        return true;  // soupeřuv kamen by nas mohl preskocit
+                if (t.getTileState() == 2 && t.getDarkPlayer() != playerDark){ // pokud je políčko dáma
+                    if(protejsiStranaPrvniPolicko.getTileState() == 0 || protejsiStranaPrvniPolicko == from){ // a pokud je políčko na protější diagonále(od dámy) prázdné, tedy pokud dáma může kontrolovane policko skutecne preskocit
+                        return true; // vrat itrue = pole je nebezpecne
                     }
+
+
                 }
             }
 
-            // KROK 3: dama soupere s volnou cestou k nam
-            for (int p = 0; p < 7; p++) {
-                int id = c.directions[strana][p];
-                if (id == -1) {
-                    break;            // konec desky, zadna dama
-                }
-                Tile t = c.getTileById(id);
-
-                if (t == from || t.getTileState() == 0) {
-                    continue;         // prazdne policko (nebo from, ktery se vyprazdni) → dal po diagonale
-                }
-
-                if (t.getTileState() == 2 && t.getDarkPlayer() != playerDark) {
-                    return true;      // prvni figurka na ceste je soupeřova dama → nebezpeci
-                }
-                break;                // jina figurka blokuje cestu
-            }
         }
 
-
-
-
-
-
-    }
-
-
-
-
-            return false;
+        return false; // když se ani jednou nevrati true, vrati se false, policko je bezpecne
     }
 
 
