@@ -16,6 +16,8 @@ public class HelloController {
     @FXML
     private GridPane deska;
 
+    DefenceAI ai = new DefenceAI(this);
+
 
     Tile[][] tiles = new Tile[8][8];
     int[][] directions = new int[4][7]; //0=leva nahhore / 1=vpravo nahore / 2=vlevo dole / 3=vpravo dole
@@ -157,6 +159,10 @@ public class HelloController {
         }
 
         checkForGameOver();
+
+        ai.chooseMove();
+        handleTileClick(ai.finalTah[0]);
+        handleTileClick(ai.finalTah[1]);
 
         ///mozne volani metody pro spusteni ai
     }
@@ -621,6 +627,8 @@ public class HelloController {
         generateTiles();
         displayTiles();
         disableLightTiles();
+
+        //DefenceAI ai = new DefenceAI(this);
 
 
 

@@ -4,10 +4,17 @@ import java.util.ArrayList;
 
 public class DefenceAI {
 
-    HelloController c = new HelloController();
+    HelloController c;
+    public DefenceAI(HelloController c) {
+        this.c = c;
+    }
 
     Tile[][] tahyProKamen = new Tile[24][2]; // 0=from / 1=to    //24 = maximální počet tahů 12 kamenu, tedy kdyby každy  kamen mohl udělat tah, kazdy by svoje 2 tahy mel ulozene
-    Tile[][] tahyProDamu = new Tile[0000][0000]; // 0=from / 1=to    //24 = maximální počet tahů 12 kamenu, tedy kdyby každy  kamen mohl udělat tah, kazdy by svoje 2 tahy mel ulozene
+    Tile[][] tahyProDamu = new Tile[156][2];   // 0=from / 1=to    // 12 dam * max. 13 polí na diagonálách
+
+    int pocetTahuKamen = 0; // pocet kolik je ulozeno tahu pro kameny / urcuje na jakou pozici se ulozi tah = urcuje pozici tahu v listu tahyProKamen
+    int pocetTahuDam = 0; // pocet kolik je ulozeno tahu pro damy /  urcuje na jakou pozici se ulozi tah = urcuje pozici tahu v listu tahyProDamu
+
 
     Tile[] finalTah =  new Tile[2]; // 0=from / 1=to
 
@@ -23,6 +30,8 @@ public class DefenceAI {
         if (!playerDark) {
             prvniStrana = 2; // pokud svetly
         }
+
+        c.calculateDirections(to);
 
         for (int strana = 0; strana < 4; strana++) { // pro všchny 4 diagonaly
             int protejsiStrana = 3 - strana; // protejsi diagonala = 0 -> 3-0 ->3 | 1 -> 3-1 -> 2
@@ -130,21 +139,23 @@ public class DefenceAI {
             }
         */
 
+            //vynuluje pocet tahu z minuleho kola
+            pocetTahuKamen = 0;
+            pocetTahuDam = 0;
 
             for (Tile[] row : c.getTiles()) { // projde row
                 for (Tile t : row) { // projde col
 
-                    if(t.getDarkPlayer() != c.isPlayerDark()){ // pokud není políčko stejného hráče jako hráče na tahu
+                    if(t.getTileState() == 0 || t.getDarkPlayer() != c.isPlayerDark()){ // pokud není políčko stejného hráče jako hráče na tahu
                         continue; /// zdroj continue: ai??? // ttoto policko se preskoci a program pokracuje na dalsi
                     }
 
                     c.calculateDirections(t);
-                    int[][] docasneDirections = c.directions.clone();
+                    //int[][] docasneDirections = c.directions.clone();
 
                     if(t.getTileState() == 1){ // pokud je políčko kámen
   ////
                         boolean barvaHrace = t.getDarkPlayer(); // ulozi se dark player do barva hrace pro zjednoduseni
-                        int i = 0; // zalozi se i, ktery urcuje na jakou pozici se ulozi tah = urcuje pozici tahu v listu
 
                         // tmavy hrac jde nahoru (0 a 1)  svetly dolu (2 a 3)
                         int prvniStrana = 0; // pokud tmavy
@@ -160,15 +171,12 @@ public class DefenceAI {
 
                                 if(to.getTileState()==0 && !isEndangered(to, t, barvaHrace)){ // pokud je policko volne a pokud figurka příští kolo na tomto políčku nebude sebrána isEndangered(kam, odkud, barva hráče)
                                     // figurka t se přida jako policko odkud se bude jybat a policko to se prida jako cilove policko
-                                    tahyProKamen[i][0] = t; //odkud
-                                    tahyProKamen[i][1] = to; // kam
-
-                                    i++;
+                                    c.calculateDirections(t);// isendangered pole directions prepsal, musi se vypocitat znova na tile t
+                                    tahyProKamen[pocetTahuKamen][0] = t; //odkud
+                                    tahyProKamen[pocetTahuKamen][1] = to; // kam
+                                    pocetTahuKamen++; // prida se pocet tahu
 
                                 }
-
-
-
 
 
                             }
@@ -178,6 +186,32 @@ public class DefenceAI {
 
                     }if(t.getTileState() == 2){ // pokud je políčko dáma
 
+                        boolean barvaHrace = t.getDarkPlayer(); // ulozi se dark player do barva hrace pro zjednoduseni
+                        //int[][] docasneDirectionsDama = c.directions.clone();
+
+                        for (int strana = 0; strana < 4; strana++) { // dáma jde vsemi 4 smery
+                            for (int p = 0; p < 7; p++) { // policko po policku od damy pryc
+
+                                int id = c.directions[strana][p]; // prvni, druhe, ... policko v tom smeru
+                                if (id == -1) { // konec desky
+                                    break; // pokracuje se dalsim smerem
+                                }
+
+                                Tile to = c.getTileById(id);
+                                if (to.getTileState() != 0) { // narazila na figurku
+                                    break; // dal uz nejde, dalsi smer
+                                }
+
+                                //c.calculateDirections(t); // isEndangered prepsal c.directions, vratime diagonaly damy
+
+                                if (!isEndangered(to, t, barvaHrace)) { // pokud nebude dama na tomto miste ohrozena
+                                    c.calculateDirections(t); // isendangered pole directions prepsal, musi se vypocitat znova na tile t
+                                    tahyProDamu[pocetTahuDam][0] = t;   // odkud
+                                    tahyProDamu[pocetTahuDam][1] = to;  // kam
+                                    pocetTahuDam++; // prida se pocet tahu
+                                }
+                            }
+                        }
 
                     }
 
