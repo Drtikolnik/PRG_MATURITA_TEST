@@ -157,8 +157,7 @@ public class DefenceAI implements AIChooserI {
             finalTah = new Tile[]{tahyProDamu[j][0], tahyProDamu[j][1]};
         }
 
-        System.out.println("AI vybralo tah: " + finalTah[0].getId() + " -> " + finalTah[1].getId()
-                + " (celkem moznosti: " + celkem + ")");
+        System.out.println("AI vybralo tah: " +finalTah[0].getId()+ " -> " +finalTah[1].getId()+ " (celkem moznosti: " +celkem+ ")");
     }
 
 

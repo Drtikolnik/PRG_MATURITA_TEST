@@ -180,7 +180,7 @@ public class HelloController {
         } else if (typ == AI_ADVANCED) {
             // ai = new AdvancedAI(this);
         } else {
-            ai = null;                      // AI_NONE: hraji dva lide
+            ai = null; // AI_NONE: hraji dva lide
         }
     }
 
@@ -189,16 +189,43 @@ public class HelloController {
             return; // ai hrat nema
         }
 
-        Tile[] tah = ai.chooseMove();       // {odkud, kam}
-        //if (tah == null) {
-        //    tah = findAnyMove();            // AI nic nedoporucila → prvni legalni tah
-        //}
+        Tile[] tah = ai.chooseMove(); // {odkud, kam}
+
         if (tah == null) {
-            return;
+            System.out.println("AI tah nevybralo: pouziti zalohy");
+            tah = findAnyMove(); // AI nic nevybrala -> metoda najde prvni legalni tah
+            System.out.println("zaloha vybrala tah: " + tah[0].getId() + " -> " + tah[1].getId()+ ")");
         }
 
-        handleTileClick(tah[0]);            // "klik" na figurku
-        handleTileClick(tah[1]);            // "klik" na cil
+        handleTileClick(tah[0]); // "klik" na figurku
+        handleTileClick(tah[1]); // "klik" na cil
+    }
+
+    private Tile[] findAnyMove() {
+        if (gameState == FORCED_PICK_PIECE) {
+            for (Tile piece : forcedTiles) {
+                addJumpableForcedTiles(piece);
+                if (!jumpableTiles.isEmpty()) {
+                    Tile cil = jumpableTiles.get(0);
+                    jumpableTiles.clear();
+                    return new Tile[]{piece, cil};
+                }
+            }
+        } else if (gameState == NORMAL) {
+            for (Tile[] row : tiles) {
+                for (Tile t : row) {
+                    if (t.getTileState() != 0 && t.getDarkPlayer() == playerDark) {
+                        addJumpableTiles(t);
+                        if (!jumpableTiles.isEmpty()) {
+                            Tile cil = jumpableTiles.get(0);
+                            jumpableTiles.clear();
+                            return new Tile[]{t, cil};
+                        }
+                    }
+                }
+            }
+        }
+        return null;
     }
 
 
@@ -670,12 +697,20 @@ public class HelloController {
 
 
 
-
-
         //zkouska
         // DOČASNÝ TEST (později smazat)
 
         /*
+        //test defenceai forced pic piece/target
+        clearBoard();
+        setPiece(2, 3, 1, false);   // svetly kamen (AI)
+        setPiece(3, 2, 1, true);    // tmavy kamen, preskoci se na (4,1)
+        setPiece(3, 4, 1, true);    // tmavy kamen, preskoci se na (4,5)
+        setPiece(5, 2, 1, true);    // tmavy kamen, ktery by sebral kamen na (4,1)
+        playerDark = false;         // na tahu je svetly = AI
+        chooseAi(AI_DEFENCE);
+        startTurn();
+
         //test blok
         clearBoard();
         setPiece(1, 0, 1, true);     // tmavý kámen v rohu
