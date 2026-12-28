@@ -18,7 +18,7 @@ public class AttackAI implements AIChooserI{
 
     Tile[] finalTah =  new Tile[2]; // 0=from / 1=to
 
-    ArrayList<Tile> endangeredTilesAtStart = new ArrayList<>(12);; // (12 je maximalni pocet figurek)
+    //ArrayList<Tile> endangeredTilesAtStart = new ArrayList<>(12);; // (12 je maximalni pocet figurek)
 
     public boolean hasAdjacentOpponentPiece(Tile to, Tile from, boolean playerDark) {
         int prvniStrana = 0; // pokud tmavy
@@ -104,15 +104,6 @@ public class AttackAI implements AIChooserI{
 
         if(c.getGameState() == c.getNORMAL()){
 
-        /*
-            // prioretizuje figurky ktere jsou na zacatku tahu v ohrozeni a bude se je snazit dat pryc z cesty
-            saveAllThatAreEndangeredAtStart();
-            if(!endangeredTilesAtStart.isEmpty()){ // pokud je v endangered tiles záznam
-
-            }else{ // pokud je endangered tiles prázdný
-
-            }
-        */
 
             //vynuluje pocet tahu z minuleho kola
             pocetTahuKamen = 0;
