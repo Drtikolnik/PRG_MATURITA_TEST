@@ -176,7 +176,7 @@ public class HelloController {
         if (typ == AI_DEFENCE) {
             ai = new DefenceAI(this);
         } else if (typ == AI_ATTACK) {
-            // ai = new AttackAI(this);
+            ai = new AttackAI(this);
         } else if (typ == AI_ADVANCED) {
             // ai = new AdvancedAI(this);
         } else {
@@ -691,7 +691,7 @@ public class HelloController {
         disableLightTiles();
 
         //zkouska ai
-        chooseAi(AI_DEFENCE);
+        chooseAi(AI_ATTACK);
 
 
 

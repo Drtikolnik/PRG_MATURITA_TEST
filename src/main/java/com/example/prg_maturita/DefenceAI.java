@@ -118,7 +118,7 @@ public class DefenceAI implements AIChooserI {
         return !ohrozeno;
     }
 
-
+/*
     public void saveAllThatAreEndangeredAtStart() {
         endangeredTilesAtStart.clear();
 
@@ -136,7 +136,7 @@ public class DefenceAI implements AIChooserI {
 
 
     }
-
+*/
 
     Random random = new Random();
     public void chooseFinalMove(){
