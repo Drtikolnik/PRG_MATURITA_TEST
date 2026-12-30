@@ -363,9 +363,9 @@ public class HelloController {
 
         Tile sebrany = findJumpedTile(from, to); // metoda vrati ktere policko se preskocilo, takze sebrany je bud preskocene policko nebo null(to by se ale stat nemelo)
 
+        boolean bylKamen = from.getTileState() == 1;   // ulozi si boolean jestli byla figurka pred skokem kamen nebo ne
 
         moveTile(from, to); // presunuti figurky
-
 
         // odstraneni preskocene figurky
         sebrany.setTileState(0); // nastaveni figurky na prazdne policko
@@ -375,7 +375,12 @@ public class HelloController {
 
         // overuje jestli ta sama figurka musi skakat znovu
         forcedTiles.clear();
-        addJumpableForcedTiles(to); // ulozi forced tiles do seznamu jumpableTiles pokud nejaky je
+
+            //overeni povyseni
+        if (!(bylKamen && to.getTileState() == 2)){ // pokud figurka nebyla povýšena (! pokud na policku from byla kámen a po skoku je na policku to dámou)
+            addJumpableForcedTiles(to); // ulozi forced tiles do seznamu jumpableTiles pokud nejaky forced tile je
+        }
+
         if (!jumpableTiles.isEmpty()) { // pokud jumpabletiles neni prazny aka pokud figurka musi skakat znovu
             jumpableTiles.clear(); // znovu vymaze policka z jumpable tiles
 
