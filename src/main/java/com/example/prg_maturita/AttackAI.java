@@ -172,8 +172,8 @@ public class AttackAI implements AIChooserI{
         if (c.getGameState() == c.getNORMAL()) {
 
             ArrayList<Tile[]> kamenyUtok = new ArrayList<>(); // kamen: bude hned pred soupere (krok 1)
-            ArrayList<Tile[]> kamenySmer = new ArrayList<>(); // kamen: jde smerem k soupere na diagonale (krok 2)
-            ArrayList<Tile[]> damyUtok = new ArrayList<>();   // dama: jde k soupere na diagonale
+            ArrayList<Tile[]> kamenySmer = new ArrayList<>(); // kamen: jde smerem k souperovi na diagonale (krok 2)
+            ArrayList<Tile[]> damyUtok = new ArrayList<>();   // dama: jde k souperovi na diagonale
 
             for (Tile[] row : c.getTiles()) {
                 for (Tile t : row) {

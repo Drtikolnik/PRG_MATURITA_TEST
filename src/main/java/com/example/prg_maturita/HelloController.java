@@ -36,10 +36,10 @@ public class HelloController {
 
     //ai
     private AIChooserI ai;          // aktualne zvolena AI; null = hraji dva lide
-    private int AI_NONE = 0;      // dva lide
-    private int AI_DEFENCE = 1;   // DefenceAI
-    private int AI_ATTACK = 2;         // AttackAI
-    private int AI_ADVANCED = 3;         // AdvancedAI
+    public static int AI_NONE = 0;      // dva lide
+    public static int AI_DEFENCE = 1;   // DefenceAI
+    public static int AI_ATTACK = 2;         // AttackAI
+    public static int AI_ADVANCED = 3;         // AdvancedAI
 
     //private boolean LIGHT = false;
     //private boolean DARK = true;
@@ -134,6 +134,10 @@ public class HelloController {
 
             } else { //pokud klikne an neoznacenou fugurku nebo na prazdny tile
                 clearAllOutlines();
+                if (tile.getTileState()!=0 && tile.getDarkPlayer() == playerDark){ // pokud polico neni prazdne a zaroven je to figurka hrace na tahu
+                    tile.outlineTile(); // take se outlninne
+                }
+
                 jumpableTiles.clear(); // vymaze stare cile
                 checkerTile = null;
 
@@ -149,6 +153,11 @@ public class HelloController {
         }
 
 
+    }
+
+    public void startGame(int aiTyp) {
+        chooseAi(aiTyp); // podle vybrane ai vytvori instanci AI
+        startTurn(); // zacne hru/prvni kolo
     }
 
     public void startTurn() { //zzz
@@ -315,11 +324,20 @@ public class HelloController {
 
 
     public void clearAllOutlines(){
-        for(Tile jumpable : jumpableTiles){
-            jumpable.clearOutlineTile();
-        }
-        for (Tile forced : forcedTiles) {
-            forced.clearOutlineTile();
+        //for(Tile jumpable : jumpableTiles){
+        //    jumpable.clearOutlineTile();
+        //}
+        //for (Tile forced : forcedTiles) {
+        //    forced.clearOutlineTile();
+        //}
+        for(Tile[] row : tiles){
+            for (Tile t : row) {
+                if(t.getDarkTile()){
+                    t.clearOutlineTile();
+                }
+
+            }
+
         }
     }
 
@@ -363,8 +381,6 @@ public class HelloController {
 
         Tile sebrany = findJumpedTile(from, to); // metoda vrati ktere policko se preskocilo, takze sebrany je bud preskocene policko nebo null(to by se ale stat nemelo)
 
-        boolean bylKamen = from.getTileState() == 1;   // ulozi si boolean jestli byla figurka pred skokem kamen nebo ne
-
         moveTile(from, to); // presunuti figurky
 
         // odstraneni preskocene figurky
@@ -377,7 +393,7 @@ public class HelloController {
         forcedTiles.clear();
 
             //overeni povyseni
-        if (!(bylKamen && to.getTileState() == 2)){ // pokud figurka nebyla povýšena (! pokud na policku from byla kámen a po skoku je na policku to dámou)
+        if (!(from.getTileState() == 1 && to.getTileState() == 2)){ // pokud figurka nebyla povýšena (! pokud na policku from byla kámen a po skoku je na policku to dámou)
             addJumpableForcedTiles(to); // ulozi forced tiles do seznamu jumpableTiles pokud nejaky forced tile je
         }
 
@@ -406,7 +422,7 @@ public class HelloController {
             smerSloupec = 1; // jde se doprava
         }
 
-        // jde se postupne policky od from az k cili-to
+        // jde se postupne polickama od from az k cili/to
         int r = from.getRow() + smerRadek; // z vypocitaneho smeru nacteme prvni row ktery se bude kontrolovat
         int c = from.getCol() + smerSloupec; // z vypocitaneho smeru nacteme prvni col ktery se bude kontrolovat
 
@@ -696,7 +712,7 @@ public class HelloController {
         disableLightTiles();
 
         //zkouska ai
-        chooseAi(AI_ATTACK);
+        //chooseAi(AI_ATTACK);
 
 
 
